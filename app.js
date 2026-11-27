@@ -3,13 +3,14 @@ const $=id=>document.getElementById(id);
 const sensors=[['Ts','soba','Ts_min','Ts_max','#4169e1'],['Tz','zunanja','Tz_min','Tz_max','#dc143c'],['Tm','mansarda','Tm_min','Tm_max','#228b22'],['Tg','garaža','Tg_min','Tg_max','#9400d3'],['Twc','sanitarije','Twc_min','Twc_max','#ff8c00'],['Tmost','mošt','Tmost_min','Tmost_max','#0097a7'],['Tklet','klet','Tklet_min','Tklet_max','#795548']];
 const months=['','januar','februar','marec','april','maj','junij','julij','avgust','september','oktober','november','december'];
 const api='https://api.github.com/repos/Litmerk-temperature/Temperature-Litmerk/contents/';
-const blobs='https://api.github.com/repos/Litmerk-temperature/Temperature-Litmerk/git/blobs/';
-let loadedSha='',loadedBytes=null;
+const raw='https://raw.githubusercontent.com/Litmerk-temperature/Temperature-Litmerk/main/';
+let lastList=0;
+const LIST_INTERVAL=900000;
 let files=[],rows=[],year=0,month=0,selectedDay=1,folder='meseci',generation=0,followLatest=true;
 const fmt=n=>n===null||!Number.isFinite(n)?'–':n.toFixed(1).replace('.',',')+' °C';
 const status=(message,error=false)=>{$('busy').textContent=message;$('busy').className=error?'error':'';};
 function init(){
- $('source').onchange=()=>{folder=$('source').value;files=[];rows=[];year=month=0;followLatest=true;render();refresh(true)};
+ $('source').onchange=()=>{folder=$('source').value;lastList=0;files=[];rows=[];year=month=0;followLatest=true;render();refresh(true)};
  $('year').onchange=()=>{followLatest=false;fillMonths(+$('year').value);loadMonth(true)};
  $('month').onchange=()=>{followLatest=false;loadMonth(true)};
  $('prev').onclick=()=>chooseDay(selectedDay-1);$('next').onclick=()=>chooseDay(selectedDay+1);$('day').oninput=e=>chooseDay(+e.target.value);
@@ -23,14 +24,19 @@ function fillMonths(y,m){const el=$('month');el.innerHTML='';files.filter(f=>f.y
 async function refresh(initial){
  const g=++generation,source=folder;
  try{
- // Refresh directory on initial load and when following newest data; otherwise refresh selected file only.
- {
- const r=await fetch(api+source+'?ref=main&t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('GitHub HTTP '+r.status);const entries=await r.json();if(g!==generation)return;
+ if(initial||!files.length||Date.now()-lastList>=LIST_INTERVAL){
+ lastList=Date.now();
+ const r=await fetch(api+source+'?ref=main&t='+Date.now(),{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok){if(files.length){await loadMonth(initial,g);return;}throw Error('GitHub HTTP '+r.status);}const entries=await r.json();if(g!==generation)return;
  if(!Array.isArray(entries))throw Error('GitHub ni vrnil seznama datotek.');
  const next=[];for(const f of entries){const m=/^(\d{2})_(\d{1,2})TEM\.TXT$/i.exec(f.name||'');if(m&&f.type==='file'&&+m[2]>=1&&+m[2]<=12)next.push({year:2000+(+m[1]),month:+m[2],name:f.name,sha:f.sha});}next.sort((a,b)=>a.year-b.year||a.month-b.month);if(!next.length)throw Error('Ni mesečnih datotek.');files=next;
  const last=files[files.length-1],y=$('year');const target=followLatest?last:files.find(f=>f.year===+(y.value||year)&&f.month===+($('month').value||month))||last;y.innerHTML='';[...new Set(files.map(f=>f.year))].forEach(n=>y.add(new Option(n,n)));y.disabled=false;y.value=String(target.year);fillMonths(target.year,target.month);
  }
- await loadMonth(initial,g);
+ if(followLatest&&files.length){
+ const last=files[files.length-1],ny=last.year+(last.month===12?1:0),nm=last.month===12?1:last.month+1;
+ const name=String(ny%100).padStart(2,'0')+'_'+nm+'TEM.TXT';
+ try{const r=await fetch(raw+source+'/'+name+'?t='+Date.now(),{cache:'no-store'});if(r.ok){const txt=await r.text();if(parse(txt).length&&g===generation){files.push({year:ny,month:nm,name});const y=$('year');if(![...y.options].some(o=>+o.value===ny))y.add(new Option(ny,ny));y.value=String(ny);fillMonths(ny,nm);}}}catch(e){}
+ }
+ if(g===generation)await loadMonth(initial,g);
  }catch(e){if(g===generation)status('Napaka: '+e.message,true)}
 }
 function parse(text){
@@ -40,7 +46,7 @@ function parse(text){
 }
 async function loadMonth(reset=false,g=++generation){
  const y=+$('year').value,m=+$('month').value,source=folder,f=files.find(x=>x.year===y&&x.month===m);if(!f)return;const changed=y!==year||m!==month;
- try{if(!f.sha)throw Error('Manjka SHA datoteke');let bytes=loadedSha===f.sha?loadedBytes:null;if(!bytes){const r=await fetch(blobs+encodeURIComponent(f.sha),{cache:'no-store',headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error('GitHub HTTP '+r.status);const b=await r.json();if(b.encoding!=='base64'||b.sha!==f.sha)throw Error('Neveljaven GitHub blob');bytes=Uint8Array.from(atob(b.content.replace(/\s/g,'')),c=>c.charCodeAt(0));}if(g!==generation)return;loadedSha=f.sha;loadedBytes=bytes;let txt=new TextDecoder('utf-8').decode(bytes);if(txt.includes('\uFFFD'))txt=new TextDecoder('windows-1250').decode(bytes);const next=parse(txt);if(g!==generation)return;year=y;month=m;rows=next;if(reset||changed||followLatest)selectedDay=rows.length?rows[rows.length-1].Day:1;selectedDay=Math.min(selectedDay,new Date(year,month,0).getDate());render();const last=rows[rows.length-1];status(f.name+' | '+rows.length+' dni'+(last&&last.Time?' | zadnji zapis: '+last.Day+'.'+month+'. '+last.Time:'')+' | osveženo '+new Date().toLocaleTimeString('sl-SI'));}catch(e){if(g===generation)status('Napaka v '+f.name+': '+e.message,true)}
+ try{const r=await fetch(raw+source+'/'+encodeURIComponent(f.name)+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw Error('GitHub HTTP '+r.status);const bytes=await r.arrayBuffer();if(g!==generation)return;let txt=new TextDecoder('utf-8').decode(bytes);if(txt.includes('\uFFFD'))txt=new TextDecoder('windows-1250').decode(bytes);const next=parse(txt);if(g!==generation)return;year=y;month=m;rows=next;if(reset||changed||followLatest)selectedDay=rows.length?rows[rows.length-1].Day:1;selectedDay=Math.min(selectedDay,new Date(year,month,0).getDate());render();const last=rows[rows.length-1];status(f.name+' | '+rows.length+' dni'+(last&&last.Time?' | zadnji zapis: '+last.Day+'.'+month+'. '+last.Time:'')+' | osveženo '+new Date().toLocaleTimeString('sl-SI'));}catch(e){if(g===generation)status('Napaka v '+f.name+': '+e.message,true)}
 }
 function render(){if(!year||!month){$('stats').textContent='Ni podatkov';$('dayInfo').textContent='Nalagam podatke ...';draw();return;}$('day').max=new Date(year,month,0).getDate();$('day').value=selectedDay;renderStats();renderDay();requestAnimationFrame(draw);}
 function renderStats(){$('statsTitle').textContent='MIN / MAX – '+months[month]+' '+year;$('stats').className='';$('stats').innerHTML=sensors.map(s=>{let lo=null,hi=null,ld=null,hd=null;for(const r of rows){const a=r[s[2]],b=r[s[3]];if(a!==null&&(lo===null||a<lo)){lo=a;ld=r.Day}if(b!==null&&(hi===null||b>hi)){hi=b;hd=r.Day}}return `<div class="sensor"><strong style="color:${s[4]}">${s[0]} (${s[1]})</strong><div class="stats"><div class="stat">MIN: ${fmt(lo)}<small>${ld?ld+'. '+month+'. '+year:''}</small></div><div class="stat">MAX: ${fmt(hi)}<small>${hd?hd+'. '+month+'. '+year:''}</small></div></div></div>`}).join('');}
