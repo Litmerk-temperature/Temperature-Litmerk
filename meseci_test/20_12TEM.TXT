@@ -1,2 +1,2 @@
 ;;Ts_min;Ts_max;Tz_min;Tz_max;Tm_min;Tm_max;Tg_min;Tg_max;Twc_min;Twc_max;Tmost_min;Tmost_max;Tklet_min;Tklet_max;Vlaga_min;Vlaga_max;Tlak_min;Tlak_max;Lux_min;Lux_max;Dez_min;Dez_max
-31.12.20;00:00:00;20.5;20.5;12.0;12.0;22.6;22.6;17.9;17.9;22.1;22.1;15.3;15.3;11.6;11.6;45;75;1008;1024;0;950;0;0
+31.12.20;23:00:00;20.3;23.8;11.5;26.1;22.1;32.6;17.5;24.1;22.1;26.6;15.3;17.9;11.4;13.0;45;75;1008;1024;0;950;0;0
