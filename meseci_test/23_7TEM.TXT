@@ -1,2 +1,2 @@
 ;;Ts_min;Ts_max;Tz_min;Tz_max;Tm_min;Tm_max;Tg_min;Tg_max;Twc_min;Twc_max;Tmost_min;Tmost_max;Tklet_min;Tklet_max;Vlaga_min;Vlaga_max;Tlak_min;Tlak_max;Lux_min;Lux_max;Dez_min;Dez_max
-1.7.23;04:48:00;21.2;22.6;14.0;19.0;21.9;25.9;16.4;19.0;20.6;22.4;14.4;15.5;11.0;11.8;45;75;1008;1024;0;950;0;0
+1.7.23;23:44:00;21.2;24.8;14.0;28.3;21.9;32.4;16.4;22.9;20.6;25.2;14.4;17.0;11.0;12.5;45;75;1008;1024;0;950;0;0
