@@ -1,2 +1,2 @@
 ;;Ts_min;Ts_max;Tz_min;Tz_max;Tm_min;Tm_max;Tg_min;Tg_max;Twc_min;Twc_max;Tmost_min;Tmost_max;Tklet_min;Tklet_max;Vlaga_min;Vlaga_max;Tlak_min;Tlak_max;Lux_min;Lux_max;Dez_min;Dez_max
-7.12.26;12:52:59;;;;;;;;;;;;;;;0;0;0;0;0;0;0;0
+7.12.26;13:07:58;;;;;;;;;;;;;;;0;0;0;0;0;0;0;0
