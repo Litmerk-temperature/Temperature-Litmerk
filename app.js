@@ -18,8 +18,8 @@ const status=(message,error=false)=>{refreshError=error;if(!error)lastRefresh=ne
 function mode(){ const b=$('latest');b.textContent=lastRefresh?lastRefresh.toLocaleDateString('sl-SI')+' '+lastRefresh.toLocaleTimeString('sl-SI'):'–';b.dataset.state=refreshError?'error':followLatest?'live':'history';b.setAttribute('aria-label',(refreshError?'Napaka osveževanja':followLatest?'Samodejno spremljanje':'Pregled zgodovine')+'; klik za najnovejše podatke'); }
 function init(){
  $('exportPNG').onclick=exportPNG;$('exportCSV').onclick=exportCSV;setInterval(checkStale,30000);
- $('year').onchange=()=>{resetVisibility();followLatest=false;mode();generation++;fillMonths(+$('year').value);refresh(false)};
- $('month').onchange=()=>{resetVisibility();followLatest=false;mode();generation++;refresh(false)};
+ $('year').onchange=()=>{followLatest=false;mode();generation++;fillMonths(+$('year').value);refresh(false)};
+ $('month').onchange=()=>{followLatest=false;mode();generation++;refresh(false)};
  $('prev').onclick=()=>chooseDay(selectedDay-1);$('next').onclick=()=>chooseDay(selectedDay+1);$('day').oninput=e=>chooseDay(+e.target.value);
  $('latest').onclick=()=>{generation++;resetVisibility();followLatest=true;mode();render();refresh(true)};
  $('chart').addEventListener('pointerdown',pointerDay);$('chart').addEventListener('pointermove',e=>{if(e.buttons)pointerDay(e)});
