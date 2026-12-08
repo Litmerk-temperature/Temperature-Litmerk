@@ -62,7 +62,7 @@ async function refresh(force=false){
  try{const {r,data}=await request(raw+source+'/'+name+'?t='+Date.now());if(g!==generation)return;if(r.status===404)break;if(!r.ok)throw Error('nov mesec HTTP '+r.status);if(!parse(data).length)break;merge([{year:ny,month:nm,name}]);}catch(e){warning=e.message;break;}
  }
  }
- if(g!==generation)return;selectFile();await loadMonth(false,g);if(g===generation&&warning)status(warning,true);
+ if(g!==generation)return;selectFile();const latestLoaded=await loadMonth(false,g);if(g===generation&&!latestLoaded)await refreshLatestMeasurement(g);if(g===generation&&warning)status(warning,true);
  }catch(e){if(g===generation)status('Napaka: '+e.message,true)}finally{running=false;if(queued){const f=forceQueued;queued=forceQueued=false;refresh(f);}}
 }
 function parse(text){
@@ -72,7 +72,7 @@ function parse(text){
 }
 async function loadMonth(reset=false,g=generation){
  const y=+$('year').value,m=+$('month').value,source='meseci',f=files.find(x=>x.year===y&&x.month===m);if(!f)return;const changed=y!==year||m!==month;
- try{const {r,data:bytes}=await request(raw+source+'/'+encodeURIComponent(f.name)+'?t='+Date.now(),{},'arrayBuffer');if(!r.ok)throw Error('GitHub HTTP '+r.status);if(g!==generation)return;let txt=new TextDecoder('utf-8').decode(bytes);if(txt.includes('\uFFFD'))txt=new TextDecoder('windows-1250').decode(bytes);const next=parse(txt);if(g!==generation)return;const same=!changed&&JSON.stringify(rows)===JSON.stringify(next);year=y;month=m;rows=next;if(reset||changed||followLatest)selectedDay=rows.length?rows[rows.length-1].Day:1;selectedDay=Math.min(selectedDay,new Date(year,month,0).getDate());if(!same||reset)render();else draw();const last=rows[rows.length-1];if(followLatest&&last&&last.Time){const t=last.Time.split(':').map(Number);lastMeasurement=new Date(year,month-1,last.Day,...t);}checkStale();status('');}catch(e){if(g===generation)status('Napaka v '+f.name+': '+e.message,true)}
+ try{const {r,data:bytes}=await request(raw+source+'/'+encodeURIComponent(f.name)+'?t='+Date.now(),{},'arrayBuffer');if(!r.ok)throw Error('GitHub HTTP '+r.status);if(g!==generation)return;let txt=new TextDecoder('utf-8').decode(bytes);if(txt.includes('\uFFFD'))txt=new TextDecoder('windows-1250').decode(bytes);const next=parse(txt);if(g!==generation)return;const same=!changed&&JSON.stringify(rows)===JSON.stringify(next);year=y;month=m;rows=next;if(reset||changed||followLatest)selectedDay=rows.length?rows[rows.length-1].Day:1;selectedDay=Math.min(selectedDay,new Date(year,month,0).getDate());if(!same||reset)render();else draw();const newest=files[files.length-1];if(newest&&y===newest.year&&m===newest.month)updateLastMeasurement(next,y,m);checkStale();status('');return newest&&y===newest.year&&m===newest.month;}catch(e){if(g===generation)status('Napaka v '+f.name+': '+e.message,true)}
 }
 function render(){if(!year||!month){$('stats').textContent='Ni podatkov';$('dayInfo').textContent='Nalagam podatke ...';draw();return;}$('day').max=new Date(year,month,0).getDate();$('day').value=selectedDay;renderStats();renderDay();draw();}
 function renderStats(){$('statsTitle').textContent='MIN / MAX / POVP – '+months[month]+' '+year;$('stats').className='';$('stats').innerHTML=displaySensors.map(s=>{let lo=null,hi=null,ld=null,hd=null;for(const r of rows){const a=r[s[2]],b=r[s[3]];if(a!==null&&(lo===null||a<lo)){lo=a;ld=r.Day}if(b!==null&&(hi===null||b>hi)){hi=b;hd=r.Day}}return `<div class="sensor"><strong style="color:${sensorColor(s)}">${s[0]} (${s[1]})</strong><div class="stats"><div class="stat" style="color:${sensorColor(s)}">MIN: ${fmt(lo)}<small>${ld?ld+'. '+month+'. '+year:''}</small></div><div class="stat" style="color:${sensorColor(s)}">MAX: ${fmt(hi)}<small>${hd?hd+'. '+month+'. '+year:''}</small></div><div class="stat" style="color:${sensorColor(s)}">POVP: ${avgText(s)}</div></div></div>`}).join('');}
@@ -86,6 +86,15 @@ window.addEventListener('DOMContentLoaded',init);
 
 function average(s){let sum=0,count=0,est=0,n=0;for(const r of rows){const c=r[s[0]+'_count'],v=r[s[0]+'_sum'];if(c>0&&Number.isFinite(v)){sum+=v;count+=c;}else if(r[s[2]]!==null&&r[s[3]]!==null){est+=(r[s[2]]+r[s[3]])/2;n++;}}return count?{value:sum/count,approx:false,partial:n>0}:{value:n?est/n:null,approx:n>0,partial:false};}
 function avgText(s){const a=average(s);return (a.approx?'≈ ': '')+fmt(a.value)+(a.partial?' *':'');}
+function updateLastMeasurement(data,y,m){
+ const last=data[data.length-1];if(!last||!last.Time)return;
+ const t=last.Time.split(':').map(Number);const stamp=new Date(y,m-1,last.Day,...t);
+ if(Number.isFinite(stamp.getTime()))lastMeasurement=stamp;
+}
+async function refreshLatestMeasurement(g){
+ const f=files[files.length-1];if(!f)return;
+ try{const {r,data}=await request(raw+'meseci/'+encodeURIComponent(f.name)+'?t='+Date.now());if(g!==generation||!r.ok)return;updateLastMeasurement(parse(data),f.year,f.month);}catch(e){/* Retain the last known timestamp on network failure. */}finally{if(g===generation)checkStale();}
+}
 function checkStale(){const el=$('stale');el.hidden=!lastMeasurement||Date.now()-lastMeasurement.getTime()<=45*60000;}
 function bindLongPress(){for(const label of $('dayInfo').querySelectorAll('.dailySensor')){let timer=null,start=null,long=false;const cancel=()=>{clearTimeout(timer);timer=null;};label.addEventListener('contextmenu',e=>e.preventDefault());label.addEventListener('pointerdown',e=>{if(e.button!==0)return;long=false;start=[e.clientX,e.clientY];cancel();timer=setTimeout(()=>{long=true;keepDisplayedMonth();const key=label.querySelector('input').dataset.sensor;if(visible.size===1&&visible.has(key))resetVisibility();else{visible.clear();visible.add(key);}for(const el of $('dayInfo').querySelectorAll('input'))el.checked=visible.has(el.dataset.sensor);draw();},500);});label.addEventListener('pointermove',e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10)cancel();});for(const event of ['pointerup','pointercancel','pointerleave'])label.addEventListener(event,cancel);label.addEventListener('click',e=>{if(long){e.preventDefault();e.stopImmediatePropagation();long=false;}},true);}}
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
