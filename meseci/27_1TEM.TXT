@@ -1,2 +1,2 @@
 ;;Ts_min;Ts_max;Tz_min;Tz_max;Tm_min;Tm_max;Tg_min;Tg_max;Twc_min;Twc_max;Tmost_min;Tmost_max;Tklet_min;Tklet_max;Vlaga_min;Vlaga_max;Tlak_min;Tlak_max;Lux_min;Lux_max;Dez_min;Dez_max;Ts_now;Tz_now;Tm_now;Tg_now;Twc_now;Tmost_now;Tklet_now;Ts_sum;Ts_count;Tz_sum;Tz_count;Tm_sum;Tm_count;Tg_sum;Tg_count;Twc_sum;Twc_count;Tmost_sum;Tmost_count;Tklet_sum;Tklet_count
-1.1.27;10:01:44;16.9;18.3;1.6;4.4;19.4;21.6;10.1;12.3;17.1;17.1;9.0;9.3;10.1;10.7;0;0;0;0;0;895;0;0;16.9;2.8;20.3;12.1;17.1;9.3;10.2;719.7;41;110.1;41;864.6;41;489.3;41;701.1;41;378.9;41;425.2;41
+1.1.27;10:16:44;16.9;18.3;1.6;4.4;19.4;21.6;10.1;12.3;17.1;17.1;9.0;9.3;10.1;10.7;0;0;0;0;0;912;0;0;17.2;3.7;20.7;12.1;17.1;9.3;10.3;736.9;42;113.8;42;885.3;42;501.4;42;718.2;42;388.2;42;435.5;42
